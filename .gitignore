@@ -7,10 +7,12 @@ out/
 .tools/
 playwright-report/
 test-results/
+artifacts/*.mp4
 artifacts/*.webm
 artifacts/*.mp3
 artifacts/*.m4a
 artifacts/raw-video/
+artifacts/frames-2k/
 artifacts/audio/
 __pycache__/
 *.pyc

@@ -3,7 +3,7 @@
 **RangeGuard** is a quantitative risk and stress-testing desk built for **Solana Concentrated Liquidity Market Makers (CLMMs)** such as Orca Whirlpools and Raydium CLMM. Powered by real-time **CoinGecko 7-day 4-hour OHLC** volatility feeds and **Solana Devnet** on-chain risk mandate anchoring, RangeGuard answers the single question that governs every LP vault: *"Are the numbers right, and is the risk handled?"*
 
 - **Live Demo URL**: https://rangeguard-lp-solana.netlify.app
-- **Demo Video**: https://youtu.be/3VU16GbtpOs
+- **Demo Video (2K HD)**: https://youtu.be/F9q3UU287lw
 - **GitHub Repository**: https://github.com/feijiedeai/rangeguard-lp-solana
 - **Track**: Trading & Financial Markets (Solana + CoinGecko API)
 - **Network**: Solana Devnet (`ComputeBudgetProgram` + `SPL Memo v1` On-Chain Risk Mandate Anchoring)
