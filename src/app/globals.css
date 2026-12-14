@@ -1,0 +1,165 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --quant-bg: #070a0f;
+  --quant-surface: rgba(12, 17, 27, 0.88);
+  --quant-border: rgba(148, 163, 184, 0.14);
+  --quant-amber: #f59e0b;
+  --quant-emerald: #10b981;
+  --quant-crimson: #f43f5e;
+  --quant-lime: #a3e635;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: #070a0f;
+  color: #f8fafc;
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.quant-backdrop {
+  background-color: #070a0f;
+  background-image:
+    radial-gradient(680px circle at 12% 0%, rgba(245, 158, 11, 0.085), transparent 60%),
+    radial-gradient(540px circle at 88% 4%, rgba(16, 185, 129, 0.07), transparent 58%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+
+.quant-panel {
+  background: rgba(12, 17, 27, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow:
+    0 18px 42px -22px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.045);
+}
+
+.quant-accent-bar {
+  background: linear-gradient(90deg, #f59e0b 0%, #a3e635 55%, #10b981 100%);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom Range Slider (Amber-Gold Bloomberg Control) */
+input[type="range"].quant-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+input[type="range"].quant-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #f59e0b;
+  border: 2px solid #070a0f;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45), 0 0 14px rgba(245, 158, 11, 0.65);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+input[type="range"].quant-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type="range"].quant-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #f59e0b;
+  border: 2px solid #070a0f;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45), 0 0 14px rgba(245, 158, 11, 0.65);
+  cursor: pointer;
+}
+
+/* Custom Institutional Styling for @solana/wallet-adapter-react-ui */
+.wallet-adapter-button-trigger {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(16, 185, 129, 0.16) 100%) !important;
+  border: 1px solid rgba(245, 158, 11, 0.42) !important;
+  color: #f8fafc !important;
+  height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+  font-family: var(--font-inter), system-ui, sans-serif !important;
+  line-height: 34px !important;
+  transition: all 150ms ease !important;
+}
+
+.wallet-adapter-button-trigger:hover {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28) 0%, rgba(16, 185, 129, 0.22) 100%) !important;
+  border-color: rgba(245, 158, 11, 0.72) !important;
+  box-shadow: 0 0 18px -4px rgba(245, 158, 11, 0.4) !important;
+}
+
+.wallet-adapter-button-start-icon {
+  margin-right: 6px !important;
+  width: 15px !important;
+  height: 15px !important;
+}
+
+.wallet-adapter-dropdown-list {
+  background: #0c111b !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.75) !important;
+}
+
+.wallet-adapter-dropdown-list-item {
+  font-size: 12px !important;
+  color: #e2e8f0 !important;
+  border-radius: 6px !important;
+}
+
+.wallet-adapter-dropdown-list-item:hover {
+  background: rgba(245, 158, 11, 0.14) !important;
+  color: #f59e0b !important;
+}
+
+.wallet-adapter-modal-wrapper {
+  background: #0c111b !important;
+  border: 1px solid rgba(245, 158, 11, 0.25) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88) !important;
+}
+
+/* Slim dark scrollbars inside inner panes */
+.quant-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.quant-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.quant-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+}
+
+.quant-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.5);
+}
