@@ -25,7 +25,7 @@ export const POOL_METADATA: Record<SupportedPoolId, PoolDisplayMeta> = {
     symbol: "SOL",
     pair: "SOL/USDC",
     name: "Solana",
-    venueHint: "Orca Whirlpool · 4 bps",
+    venueHint: "Orca · 4 bps",
     feeTierBps: 4,
     accentHex: "#F59E0B",
   },
@@ -34,7 +34,7 @@ export const POOL_METADATA: Record<SupportedPoolId, PoolDisplayMeta> = {
     symbol: "JUP",
     pair: "JUP/USDC",
     name: "Jupiter",
-    venueHint: "Raydium CLMM · 25 bps",
+    venueHint: "Raydium · 25 bps",
     feeTierBps: 25,
     accentHex: "#10B981",
   },
@@ -43,7 +43,7 @@ export const POOL_METADATA: Record<SupportedPoolId, PoolDisplayMeta> = {
     symbol: "RAY",
     pair: "RAY/USDC",
     name: "Raydium",
-    venueHint: "Raydium CLMM · 25 bps",
+    venueHint: "Raydium · 25 bps",
     feeTierBps: 25,
     accentHex: "#A3E635",
   },
@@ -52,7 +52,7 @@ export const POOL_METADATA: Record<SupportedPoolId, PoolDisplayMeta> = {
     symbol: "JTO",
     pair: "JTO/USDC",
     name: "Jito",
-    venueHint: "Orca Whirlpool · 30 bps",
+    venueHint: "Orca · 30 bps",
     feeTierBps: 30,
     accentHex: "#38BDF8",
   },
@@ -190,6 +190,24 @@ export interface PayoffCurvePoint {
   hodlValueUsd: number;
   impermanentLossPct: number;
   zone: ClmmZoneStatus;
+}
+
+export type FeeScenarioId = "conservative" | "market" | "high_vol";
+
+export type NetPnlVerdict = "NET_POSITIVE" | "BREAKEVEN" | "IL_EXCEEDS_FEES";
+
+export interface NetLpPnlSummary {
+  scenario: FeeScenarioId;
+  effectiveAprPct: number;
+  marketImpliedAprPct: number;
+  inRangeUptimePct: number;
+  projected7dFeeUsd: number;
+  projected7dFeePct: number;
+  stressedIlUsd: number;
+  stressedIlPct: number;
+  net7dStrategyPnlUsd: number;
+  net7dStrategyPnlPct: number;
+  verdict: NetPnlVerdict;
 }
 
 export interface AnchoredMandateRecord {

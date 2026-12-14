@@ -458,22 +458,24 @@ async function run() {
     await moveCursorSmoothly(page, '[data-testid="ohlc-range-chart"]', { durationMs: 750 });
     await waitUntilOffsetMs(seg2.endMs);
 
-    // ── SCENE 3: CLMM Payoff & IL Curve + Black-Swan -25% Price Shock ──────
+    // ── SCENE 3: CLMM Payoff & IL Curve + Black-Swan -25% Price Shock + 7d Net LP PnL ──
     console.log(`[demo] Scene 3 (${seg3.startMs}ms -> ${seg3.endMs}ms)`);
     await smoothClick(page, '[data-testid="chart-tab-payoff"]', { durationMs: 650 });
     await page.waitForSelector('[data-testid="payoff-il-chart"]', { timeout: 10000 });
+    await page.waitForTimeout(750);
+    await moveCursorSmoothly(page, '[data-testid="net-pnl-summary"]', { durationMs: 650 });
     await page.waitForTimeout(850);
-    await moveCursorSmoothly(page, '[data-testid="price-shock-slider"]', { durationMs: 750 });
-    await page.waitForTimeout(600);
     await smoothClick(page, '[data-testid="shock-pill--25"]', { durationMs: 650 });
-    await page.waitForTimeout(1150);
-    await moveCursorSmoothly(page, '[data-testid="payoff-il-chart"]', { durationMs: 750 });
-    await page.waitForTimeout(1200);
-    await moveCursorSmoothly(page, '[data-testid="metric-il"]', { durationMs: 700 });
     await page.waitForTimeout(1100);
-    await moveCursorSmoothly(page, '[data-testid="metric-oor-apr"]', { durationMs: 700 });
-    await page.waitForTimeout(1100);
-    await moveCursorSmoothly(page, '[data-testid="zone-status-badge"]', { durationMs: 700 });
+    await moveCursorSmoothly(page, '[data-testid="payoff-il-chart"]', { durationMs: 700 });
+    await page.waitForTimeout(1000);
+    await smoothClick(page, '[data-testid="fee-scenario-high_vol"]', { durationMs: 650 });
+    await page.waitForTimeout(950);
+    await smoothClick(page, '[data-testid="fee-scenario-market"]', { durationMs: 600 });
+    await page.waitForTimeout(850);
+    await moveCursorSmoothly(page, '[data-testid="net-pnl-verdict"]', { durationMs: 650 });
+    await page.waitForTimeout(950);
+    await moveCursorSmoothly(page, '[data-testid="metric-oor-apr"]', { durationMs: 650 });
     await waitUntilOffsetMs(seg3.endMs);
 
     // ── SCENE 4: Docked Solana Devnet Wire Transaction Inspector ───────────

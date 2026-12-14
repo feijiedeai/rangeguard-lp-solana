@@ -44,12 +44,13 @@ DEFAULT_SCENES = [
     },
     {
         "id": "seg3",
-        "title": "Exact CLMM Payoff Curve and Black-Swan Price Shock Stress Test",
+        "title": "Exact CLMM Payoff Curve, Black-Swan Shock and 7d Net LP PnL",
         "text": (
             "Now let's switch to the concentrated payoff and impermanent loss curve. "
             "Applying a minus twenty-five percent shock instantly solves exact concentrated liquidity math: "
-            "the position shifts one hundred percent into Solana below the lower bound, exposing exact "
-            "dollar divergence loss, seven-day out-of-range odds, and minimum breakeven fee A-P-R."
+            "the position shifts one hundred percent into Solana below the lower bound, and our seven-day "
+            "Net L-P profit strip flips from net positive to impermanent loss exceeding fees, showing exact "
+            "dollar divergence loss against market-implied fee yield and minimum breakeven A-P-R."
         ),
     },
     {

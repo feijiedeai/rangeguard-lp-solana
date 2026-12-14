@@ -27,7 +27,9 @@ import {
   buildPayoffCurve,
   buildPresetBounds,
   computeClmmPosition,
+  computeNetLpPnl,
   computeRiskMetrics,
+  estimateMarketImpliedFeeApr,
   evaluateClmmAtPrice,
   formatAdaptivePrice,
   formatCompactUsd,
@@ -35,6 +37,7 @@ import {
 import {
   AnchoredMandateRecord,
   CoinGeckoQuantResponse,
+  FeeScenarioId,
   RangePresetId,
   RiskSeverity,
   SupportedPoolId,
@@ -52,6 +55,24 @@ import {
 
 const CAPITAL_PRESETS = [5_000, 10_000, 50_000, 100_000] as const;
 const SHOCK_PRESETS = [-35, -25, 0, 25, 50] as const;
+
+function formatRelativeAge(blockTimeSec: number | null | undefined): string {
+  if (!blockTimeSec) return "live";
+  const diffSec = Math.max(0, Math.floor(Date.now() / 1000) - blockTimeSec);
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+function summarizeRawMemo(rawMemo: string | null | undefined): string | null {
+  if (!rawMemo) return null;
+  const cleaned = rawMemo.replace(/^\[\d+\]\s*/, "").trim();
+  if (!cleaned) return null;
+  return cleaned.length > 42 ? `${cleaned.slice(0, 42)}…` : cleaned;
+}
 
 function severityStyles(severity: RiskSeverity): {
   badge: string;
@@ -115,6 +136,7 @@ export function RangeGuardWorkbench() {
   const [customLower, setCustomLower] = useState<number | null>(null);
   const [customUpper, setCustomUpper] = useState<number | null>(null);
   const [shockPct, setShockPct] = useState<number>(0);
+  const [feeScenario, setFeeScenario] = useState<FeeScenarioId>("market");
   const [chartTab, setChartTab] = useState<QuantChartTab>("ohlc");
 
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
@@ -227,6 +249,16 @@ export function RangeGuardWorkbench() {
     if (!position) return [];
     return buildPayoffCurve(position, -45, 65, 44);
   }, [position]);
+
+  const marketImpliedAprPct = useMemo(() => {
+    if (!activePool || !position) return 85;
+    return estimateMarketImpliedFeeApr(activePool, position.capitalEfficiency);
+  }, [activePool, position]);
+
+  const netLpPnl = useMemo(() => {
+    if (!position || !evaluation || !risk) return null;
+    return computeNetLpPnl(position, evaluation, risk, feeScenario, marketImpliedAprPct);
+  }, [position, evaluation, risk, feeScenario, marketImpliedAprPct]);
 
   const mandateMemo = useMemo(() => {
     if (!activePool || !position || !evaluation || !volatility || !risk) return "";
@@ -531,15 +563,15 @@ export function RangeGuardWorkbench() {
 
             {/* Position Capital Input */}
             <div className="mb-2.5 rounded-lg border border-slate-800/90 bg-[#070A0F]/90 p-2.5">
-              <div className="mb-1.5 flex items-center justify-between">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="capital-usd-input"
-                  className="text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+                  className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-slate-400"
                 >
-                  LP Capital Allocation (USD)
+                  LP Capital (USD)
                 </label>
-                <span className="font-mono text-[10px] text-slate-400">
-                  {activePool?.venueHint ?? "Orca / Raydium"}
+                <span className="whitespace-nowrap shrink-0 font-mono text-[10px] text-amber-300/90">
+                  {activePool?.venueHint ?? "Orca · 4 bps"}
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -816,9 +848,11 @@ export function RangeGuardWorkbench() {
                 className="flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#070A0F] px-2 py-1 font-mono text-[10px] text-slate-300"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-lime-400" />
-                <span>
+                <span className="whitespace-nowrap">
                   {quantData
-                    ? `CG ${quantData.tier.toUpperCase()} · ${quantData.ttlSeconds}s SWR (${quantData.cacheStatus})`
+                    ? `LIVE COINGECKO OHLC · ${quantData.ttlSeconds}s SWR${
+                        quantData.tier !== "public" ? " · AUTH" : ""
+                      }`
                     : "Syncing CoinGecko…"}
                 </span>
               </div>
@@ -848,6 +882,112 @@ export function RangeGuardWorkbench() {
               <div className="quant-panel flex h-[358px] items-center justify-center rounded-xl text-xs text-slate-400">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin text-amber-400" />
                 Loading real 7-day CoinGecko OHLC series…
+              </div>
+            )}
+
+            {/* 7d Net LP Strategy PnL Strip (Fee Yield vs Stressed IL) */}
+            {netLpPnl && (
+              <div
+                data-testid="net-pnl-summary"
+                className={`quant-panel rounded-xl px-3 py-2 ${
+                  netLpPnl.verdict === "NET_POSITIVE"
+                    ? "border-emerald-500/35"
+                    : netLpPnl.verdict === "IL_EXCEEDS_FEES"
+                      ? "border-rose-500/40"
+                      : "border-amber-500/35"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                      7d Net LP PnL (Fee Yield vs IL)
+                    </span>
+                    <span
+                      data-testid="net-pnl-verdict"
+                      className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase ${
+                        netLpPnl.verdict === "NET_POSITIVE"
+                          ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-300"
+                          : netLpPnl.verdict === "IL_EXCEEDS_FEES"
+                            ? "border-rose-500/50 bg-rose-500/20 text-rose-300"
+                            : "border-amber-500/45 bg-amber-500/15 text-amber-300"
+                      }`}
+                    >
+                      {netLpPnl.verdict === "NET_POSITIVE"
+                        ? "NET POSITIVE"
+                        : netLpPnl.verdict === "IL_EXCEEDS_FEES"
+                          ? "IL EXCEEDS FEES"
+                          : "BREAKEVEN"}
+                    </span>
+                  </div>
+
+                  {/* Pool Fee APR Scenario Switcher */}
+                  <div className="flex items-center gap-1 rounded-md border border-slate-800 bg-[#070A0F] p-0.5 font-mono text-[9.5px]">
+                    <button
+                      type="button"
+                      onClick={() => setFeeScenario("conservative")}
+                      data-testid="fee-scenario-conservative"
+                      className={`rounded px-1.5 py-0.5 font-semibold transition ${
+                        feeScenario === "conservative"
+                          ? "bg-amber-500/25 text-amber-200"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      35% Cons
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFeeScenario("market")}
+                      data-testid="fee-scenario-market"
+                      className={`rounded px-1.5 py-0.5 font-semibold transition ${
+                        feeScenario === "market"
+                          ? "bg-emerald-500/25 text-emerald-200"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      Mkt {marketImpliedAprPct.toFixed(0)}%
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFeeScenario("high_vol")}
+                      data-testid="fee-scenario-high_vol"
+                      className={`rounded px-1.5 py-0.5 font-semibold transition ${
+                        feeScenario === "high_vol"
+                          ? "bg-amber-500/25 text-amber-200"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      180% High
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
+                  <div className="flex items-center gap-3">
+                    <span className="text-emerald-300">
+                      7d Fees: <strong>+${Math.round(netLpPnl.projected7dFeeUsd).toLocaleString("en-US")}</strong>
+                      <span className="text-[10px] text-slate-400"> ({netLpPnl.effectiveAprPct.toFixed(0)}% APR)</span>
+                    </span>
+                    <span className="text-rose-300">
+                      Stressed IL:{" "}
+                      <strong>
+                        {netLpPnl.stressedIlUsd < 0 ? "-" : ""}$
+                        {Math.round(Math.abs(netLpPnl.stressedIlUsd)).toLocaleString("en-US")}
+                      </strong>
+                    </span>
+                  </div>
+                  <div
+                    data-testid="net-pnl-value"
+                    className={`text-xs font-bold ${
+                      netLpPnl.net7dStrategyPnlUsd >= 0 ? "text-emerald-300" : "text-rose-400"
+                    }`}
+                  >
+                    Net 7d:{" "}
+                    {netLpPnl.net7dStrategyPnlUsd >= 0 ? "+" : "-"}$
+                    {Math.round(Math.abs(netLpPnl.net7dStrategyPnlUsd)).toLocaleString("en-US")} (
+                    {netLpPnl.net7dStrategyPnlPct >= 0 ? "+" : ""}
+                    {netLpPnl.net7dStrategyPnlPct.toFixed(2)}%)
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1226,27 +1366,44 @@ export function RangeGuardWorkbench() {
                 <div data-testid="live-tx-list" className="space-y-1.5">
                   {devnetFeed.map((sigInfo) => {
                     const parsed = parseRangeGuardMemo(sigInfo.memo);
+                    const rawSnippet = summarizeRawMemo(sigInfo.memo);
+                    const statusLabel =
+                      sigInfo.confirmationStatus === "finalized"
+                        ? "FINALIZED"
+                        : sigInfo.confirmationStatus === "confirmed"
+                          ? "CONFIRMED"
+                          : "PROCESSED";
                     return (
                       <div
                         key={sigInfo.signature}
                         className="rounded-lg border border-slate-800/90 bg-[#0C111B]/90 px-2.5 py-1.5 font-mono text-[10px]"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 truncate">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <div className="flex min-w-0 items-center gap-1.5">
                             <span
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                sigInfo.err ? "bg-rose-400" : "bg-emerald-400"
+                              className={`shrink-0 rounded px-1 py-0.5 text-[8.5px] font-bold uppercase ${
+                                sigInfo.err
+                                  ? "bg-rose-500/20 text-rose-300"
+                                  : statusLabel === "FINALIZED"
+                                    ? "bg-emerald-500/15 text-emerald-300"
+                                    : "bg-lime-500/15 text-lime-300"
                               }`}
-                            />
+                            >
+                              {sigInfo.err ? "ERR" : statusLabel}
+                            </span>
                             <span className="truncate font-semibold text-slate-200">
-                              {parsed ? `RangeGuard ${parsed.pair}` : "Devnet SPL Memo Tx"}
+                              {parsed
+                                ? `RangeGuard ${parsed.pair} [${parsed.pa}–${parsed.pb}]`
+                                : rawSnippet
+                                  ? `Memo: ${rawSnippet}`
+                                  : `Slot #${sigInfo.slot.toLocaleString("en-US")} Attestation`}
                             </span>
                           </div>
                           <a
                             href={getSolscanTxUrl(sigInfo.signature)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex shrink-0 items-center gap-1 text-amber-300 hover:underline"
+                            className="inline-flex shrink-0 items-center gap-0.5 text-amber-300 hover:underline"
                           >
                             <span>Solscan</span>
                             <ExternalLink className="h-2.5 w-2.5" />
@@ -1254,7 +1411,9 @@ export function RangeGuardWorkbench() {
                         </div>
                         <div className="mt-0.5 flex items-center justify-between text-[9.5px] text-slate-400 tabular-nums">
                           <span>{shortenBase58(sigInfo.signature, 8, 6)}</span>
-                          <span>Slot #{sigInfo.slot.toLocaleString("en-US")}</span>
+                          <span>
+                            Slot #{sigInfo.slot.toLocaleString("en-US")} · {formatRelativeAge(sigInfo.blockTime)}
+                          </span>
                         </div>
                       </div>
                     );

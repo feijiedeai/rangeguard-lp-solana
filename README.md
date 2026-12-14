@@ -86,6 +86,10 @@ All quantitative formulas live in the pure, unit-tested module [`src/lib/clmm-ma
      $$P_{\text{OOR},7d} = \Phi\!\left(\frac{\ln(P_a / P_0) - \mu_T}{\sigma_T}\right) + 1 - \Phi\!\left(\frac{\ln(P_b / P_0) - \mu_T}{\sigma_T}\right)$$
    - Expected 7-day impermanent loss $E[\text{IL}_{7d}]$ is integrated deterministically via 100-interval Simpson quadrature over the lognormal density, yielding the minimum annualized **Breakeven Fee APR** required while in-range:
      $$\text{Breakeven APR} = \frac{|E[\text{IL}_{7d}]|}{T \cdot \max(0.15,\, 1 - P_{\text{OOR},7d})}$$
+5. **7-Day Net LP Strategy PnL (Fee Yield vs Stressed IL)**
+   - Estimates a CoinGecko turnover-implied pool fee APR from live `24h Volume / Market Cap`, pool fee tier (`bps`), and active Capital Efficiency $M_{\text{eff}}$ (alongside `Conservative 35%` and `High-Vol 180%` stress scenarios):
+     $$\text{Fee}_{7d} = V_0 \cdot \frac{\text{APR}}{100} \cdot \frac{7}{365} \cdot \frac{P_{\text{in-range},7d}}{100}, \qquad \text{Net PnL}_{7d} = \text{Fee}_{7d} + \text{IL}_{\text{CLMM}}(P_1)$$
+   - Directly signals **`NET POSITIVE`** vs **`IL EXCEEDS FEES`** as traders sweep the price shock simulator.
 
 ---
 

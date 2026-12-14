@@ -27,8 +27,8 @@ interface QuantChartsProps {
 }
 
 const W = 580;
-const H = 296;
-const PAD = { top: 20, right: 66, bottom: 28, left: 16 };
+const H = 268;
+const PAD = { top: 18, right: 66, bottom: 26, left: 16 };
 const PLOT_W = W - PAD.left - PAD.right;
 const PLOT_H = H - PAD.top - PAD.bottom;
 
@@ -209,7 +209,7 @@ function OhlcRangeSvg({
   const dateIndices = [0, Math.floor(count * 0.33), Math.floor(count * 0.66), count - 1];
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-[296px] w-full select-none">
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-[268px] w-full select-none">
       <defs>
         <linearGradient id="rangeBandGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#10B981" stopOpacity="0.20" />
@@ -498,7 +498,7 @@ function PayoffCurveSvg({
   const calloutY = Math.max(PAD.top + 4, yShockLp > PAD.top + 86 ? yShockLp - 56 : yShockLp + 14);
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-[296px] w-full select-none">
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-[268px] w-full select-none">
       {/* Horizontal Value Grid */}
       {yTicks.map((t, i) => (
         <g key={i}>

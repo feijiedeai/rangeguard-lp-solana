@@ -3,8 +3,10 @@ import {
   buildPayoffCurve,
   buildPresetBounds,
   computeClmmPosition,
+  computeNetLpPnl,
   computeOhlcVolatility,
   computeRiskMetrics,
+  estimateMarketImpliedFeeApr,
   evaluateClmmAtPrice,
   normalCdf,
 } from "@/lib/clmm-math";
@@ -172,6 +174,47 @@ describe("RangeGuard Exact CLMM Mathematics & Risk Invariants", () => {
     expect(parsed?.pa).toBe("51.40");
     expect(parsed?.pb).toBe("64.32");
     expect(parsed?.shock).toBe("-25%");
+  });
+
+  it("computes 7d Net LP Strategy PnL (Fee Yield vs Stressed IL) accurately across fee scenarios and crash regimes", () => {
+    const P0 = 60;
+    const V0 = 10_000;
+    const candles = makeSyntheticCandles(42, 4, 0.016);
+    const vol = computeOhlcVolatility(candles);
+    const bounds = buildPresetBounds(P0, "vol_matched", vol.sigma7d);
+    const pos = computeClmmPosition(P0, V0, bounds.lowerPrice, bounds.upperPrice);
+    const risk = computeRiskMetrics(pos, vol, candles);
+
+    const impliedApr = estimateMarketImpliedFeeApr(
+      { volumeToMcapPct: 5.0, feeTierBps: 4 },
+      pos.capitalEfficiency
+    );
+    expect(impliedApr).toBeGreaterThanOrEqual(15);
+    expect(impliedApr).toBeLessThanOrEqual(240);
+
+    // At 0% shock (IL = 0), all fee scenarios yield NET_POSITIVE and scale monotonically with APR
+    const evalZero = evaluateClmmAtPrice(pos, P0);
+    const netConsZero = computeNetLpPnl(pos, evalZero, risk, "conservative", impliedApr);
+    const netHighZero = computeNetLpPnl(pos, evalZero, risk, "high_vol", impliedApr);
+
+    expect(netConsZero.verdict).toBe("NET_POSITIVE");
+    expect(netConsZero.projected7dFeeUsd).toBeGreaterThan(0);
+    expect(netConsZero.net7dStrategyPnlUsd).toBeCloseTo(
+      netConsZero.projected7dFeeUsd + netConsZero.stressedIlUsd,
+      1
+    );
+    expect(netHighZero.projected7dFeeUsd).toBeGreaterThan(netConsZero.projected7dFeeUsd);
+
+    // Under a -25% black-swan crash, concentrated IL overwhelms conservative 7d fees -> IL_EXCEEDS_FEES
+    const evalCrash = evaluateClmmAtPrice(pos, P0 * 0.75);
+    const netCrash = computeNetLpPnl(pos, evalCrash, risk, "conservative", impliedApr);
+    expect(netCrash.stressedIlUsd).toBeLessThan(-100);
+    expect(netCrash.net7dStrategyPnlUsd).toBeLessThan(0);
+    expect(netCrash.verdict).toBe("IL_EXCEEDS_FEES");
+    expect(netCrash.net7dStrategyPnlUsd).toBeCloseTo(
+      netCrash.projected7dFeeUsd + netCrash.stressedIlUsd,
+      1
+    );
   });
 });
 

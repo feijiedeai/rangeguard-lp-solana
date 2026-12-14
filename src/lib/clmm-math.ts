@@ -3,9 +3,13 @@ import {
   ClmmPosition,
   ClmmRiskAssessment,
   ClmmZoneStatus,
+  FeeScenarioId,
+  NetLpPnlSummary,
+  NetPnlVerdict,
   OhlcCandle,
   OhlcVolatilityStats,
   PayoffCurvePoint,
+  PoolMarketSnapshot,
   RangePresetId,
   RiskSeverity,
 } from "@/lib/rangeguard-types";
@@ -418,6 +422,81 @@ export function buildPayoffCurve(
     });
   }
   return points;
+}
+
+/**
+ * Estimates a market-implied CLMM Fee APR from live CoinGecko 24h Volume/MCap turnover,
+ * pool fee tier (bps), and active position Capital Efficiency Multiplier.
+ * Bounded to realistic Solana CLMM operating range [15%, 240%].
+ */
+export function estimateMarketImpliedFeeApr(
+  pool: Pick<PoolMarketSnapshot, "volumeToMcapPct" | "feeTierBps">,
+  capitalEfficiency: number
+): number {
+  const turnoverFraction = Math.max(0.005, (pool.volumeToMcapPct || 2) / 100);
+  const feeRate = Math.max(0.0001, (pool.feeTierBps || 15) / 10_000);
+  // Active Solana DEX pool TVL typically turns over ~20x faster than total token market cap;
+  // concentrated liquidity amplifies active fee share sub-linearly with M_eff^0.65.
+  const baseAnnualizedPct = turnoverFraction * feeRate * DAYS_PER_YEAR * 100 * 20;
+  const concentrationBoost = Math.pow(Math.max(1, Math.min(capitalEfficiency, 40)), 0.65);
+  const implied = baseAnnualizedPct * concentrationBoost;
+  return Number(Math.min(240, Math.max(15, implied)).toFixed(1));
+}
+
+/**
+ * Computes 7-day Net LP Strategy PnL = Expected 7d In-Range Fee Yield + Stressed CLMM Impermanent Loss.
+ *
+ * Fee_7d = V0 * (APR / 100) * (7 / 365) * (inRangeProb7dPct / 100)
+ * Net_7d_PnL = Fee_7d + IL_CLMM(P1)   (where IL_CLMM <= 0)
+ */
+export function computeNetLpPnl(
+  position: ClmmPosition,
+  evaluation: ClmmEvaluation,
+  risk: ClmmRiskAssessment,
+  scenario: FeeScenarioId,
+  marketImpliedAprPct: number
+): NetLpPnlSummary {
+  const effectiveAprPct =
+    scenario === "conservative"
+      ? 35
+      : scenario === "high_vol"
+        ? 180
+        : marketImpliedAprPct;
+
+  const uptimeFraction = Math.min(1, Math.max(0.05, risk.inRangeProb7dPct / 100));
+  const T = 7 / DAYS_PER_YEAR;
+
+  const projected7dFeeUsd = position.capitalUsd * (effectiveAprPct / 100) * T * uptimeFraction;
+  const projected7dFeePct = (projected7dFeeUsd / position.capitalUsd) * 100;
+
+  const stressedIlUsd = evaluation.impermanentLossUsd;
+  const stressedIlPct = evaluation.impermanentLossPct;
+
+  const net7dStrategyPnlUsd = projected7dFeeUsd + stressedIlUsd;
+  const net7dStrategyPnlPct = (net7dStrategyPnlUsd / position.capitalUsd) * 100;
+
+  let verdict: NetPnlVerdict;
+  if (net7dStrategyPnlUsd > position.capitalUsd * 0.0005) {
+    verdict = "NET_POSITIVE";
+  } else if (net7dStrategyPnlUsd < -position.capitalUsd * 0.0005) {
+    verdict = "IL_EXCEEDS_FEES";
+  } else {
+    verdict = "BREAKEVEN";
+  }
+
+  return {
+    scenario,
+    effectiveAprPct: Number(effectiveAprPct.toFixed(1)),
+    marketImpliedAprPct: Number(marketImpliedAprPct.toFixed(1)),
+    inRangeUptimePct: Number((uptimeFraction * 100).toFixed(1)),
+    projected7dFeeUsd: Number(projected7dFeeUsd.toFixed(2)),
+    projected7dFeePct: Number(projected7dFeePct.toFixed(2)),
+    stressedIlUsd: Number(stressedIlUsd.toFixed(2)),
+    stressedIlPct: Number(stressedIlPct.toFixed(2)),
+    net7dStrategyPnlUsd: Number(net7dStrategyPnlUsd.toFixed(2)),
+    net7dStrategyPnlPct: Number(net7dStrategyPnlPct.toFixed(2)),
+    verdict,
+  };
 }
 
 export function formatAdaptivePrice(price: number): string {

@@ -98,10 +98,10 @@ export function MandateInspectorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-end bg-black/15">
+    <div className="fixed inset-x-0 top-14 bottom-0 z-30 flex items-stretch justify-end bg-black/20">
       <div
         data-testid="mandate-inspector-modal"
-        className="quant-panel flex h-full w-full max-w-[495px] flex-col overflow-y-auto border-l border-amber-500/45 bg-[#0C111B] p-5 shadow-[-24px_0_64px_rgba(0,0,0,0.85)] quant-scroll"
+        className="quant-panel flex h-full w-full max-w-[495px] flex-col overflow-y-auto border-l border-amber-500/45 bg-[#0C111B] p-4 shadow-[-24px_0_64px_rgba(0,0,0,0.85)] quant-scroll"
       >
         <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2.5">
